@@ -28,6 +28,7 @@ button:disabled{opacity:.55;cursor:wait;transform:none}
 .placeholder svg{width:32px;height:32px;opacity:.65}
 .placeholder small{font-size:12px}
 .poster.filled .placeholder{display:none}
+.board .placeholder{pointer-events:none}.cell:not(.filled) .edit-btn{display:none}.poster{touch-action:manipulation}
 .poster::after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(transparent,rgba(17,12,24,.72));pointer-events:none;z-index:0}
 .overlay{position:absolute;z-index:1;bottom:0;left:0;right:0;padding:28px 12px 15px;text-align:center;color:#fff;font-size:clamp(12px,1.7vw,19px);font-weight:800;line-height:1.35;letter-spacing:-.035em;overflow-wrap:anywhere;text-shadow:0 2px 5px #0007;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;pointer-events:none}
 .overlay:empty{display:none}
@@ -177,7 +178,7 @@ for(let i=0;i<9;i++){
   cell.className='cell';
   cell.dataset.index=i;
   cell.innerHTML=`
-    <div class="poster no-title" tabindex="0" aria-label="${i+1}번 이미지 칸">
+    <div class="poster no-title" role="button" tabindex="0" aria-label="${i+1}번 이미지 추가">
       <div class="placeholder">${placeholderIcon}<small>이미지 추가</small></div>
       <div class="overlay"></div>
     </div>
@@ -206,9 +207,9 @@ for(let i=0;i<9;i++){
   zoomReset.addEventListener('click',()=>resetTransform(i));
 
   poster.addEventListener('click',()=>{
+    if(!runtime[i].img){openAdd(i);return;}
     const ds=dragState[i];
     if(ds.moved){ds.moved=false;return;}
-    if(!runtime[i].img){openAdd(i);return;}
     if(isCoarse) openEdit(i);
   });
   poster.addEventListener('keydown',e=>{
@@ -248,6 +249,7 @@ function render(i,targetPoster=null){
   poster.classList.toggle('no-title',!rows[i].title.trim());
   cell.classList.toggle('filled',!!runtime[i].img);
   poster.classList.toggle('filled',!!runtime[i].img);
+  if(!targetPoster)poster.setAttribute('aria-label',`${i+1}번 ${runtime[i].img?'이미지':'이미지 추가'}`);
   let img=poster.querySelector('img');
   if(runtime[i].img){
     if(!img){img=document.createElement('img');poster.prepend(img);}
@@ -287,7 +289,7 @@ function zoomWheel(e,i,el){
   const rect=el.getBoundingClientRect();
   const factor=e.deltaY<0?1.08:1/1.08;
   adjustToPoint(i,el.clientWidth,el.clientHeight,e.clientX-rect.left,e.clientY-rect.top,rows[i].zoom*factor);
-  render(i,el===preview?preview:null); if(el!==preview) saveRow(i); if(active===i) syncEditFields();
+  render(i); if(el===preview) renderPreview(); saveRow(i); if(active===i) syncEditFields();
 }
 
 function startPosterDrag(e,i){
@@ -314,8 +316,8 @@ function endPosterDrag(e,i){
   setTimeout(()=>{ds.moved=false;},0);
 }
 
-function openAdd(i){addTarget=i; active=i; $('addTitle').textContent=`${i+1}번 이미지 추가`; $('addUrl').value=''; msgAdd(''); addDialog.showModal();}
-function openEdit(i){active=i; $('editTitle').textContent=`${i+1}번 이미지 편집`; msgEdit(''); syncEditFields(); renderPreview(); editDialog.showModal();}
+function openAdd(i){if(addDialog.open)return;addTarget=i; active=i; $('addTitle').textContent=`${i+1}번 이미지 추가`; $('addUrl').value=''; msgAdd(''); addDialog.showModal();}
+function openEdit(i){active=i; $('editTitle').textContent=`${i+1}번 이미지 편집`; msgEdit(''); syncEditFields(); editDialog.showModal(); renderPreview();}
 function syncEditFields(){
   if(active<0) return;
   $('workName').value=rows[active].title;
@@ -340,7 +342,7 @@ $('posX').addEventListener('input',()=>{if(active<0)return;rows[active].x=parseF
 $('posY').addEventListener('input',()=>{if(active<0)return;rows[active].y=parseFloat($('posY').value);render(active);renderPreview();saveRow(active);});
 $('centerImage').onclick=()=>{if(active<0)return;resetTransform(active);syncEditFields();renderPreview();};
 $('replaceImage').onclick=()=>{if(active<0) return; const target=active; editDialog.close(); openAdd(target);};
-$('removeImage').onclick=()=>{if(active<0)return; const i=active; ++runtime[i].version; release(i); rows[i]=empty(); render(i); renderPreview(); syncEditFields(); saveRow(i); msgEdit('이미지를 지웠습니다.');};
+$('removeImage').onclick=()=>{if(active<0)return; const i=active; ++runtime[i].version; release(i); rows[i]={...empty(),title:rows[i].title}; render(i); renderPreview(); syncEditFields(); saveRow(i); msgEdit('이미지를 지웠습니다.');};
 
 function previewSnapshot(){
   const points=[...previewPoints.values()];
@@ -418,12 +420,14 @@ $('addUrl').onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); $('addLoadUr
 function handlePaste(e,i){
   const file=[...(e.clipboardData?.items||[])].find(it=>it.type.startsWith('image/'))?.getAsFile();
   if(file){e.preventDefault(); insertFile(i,file); return true;}
+  if(e.target.matches?.('input,textarea'))return false;
   const text=e.clipboardData?.getData('text/plain')||'';
   if(/^https?:\/\//i.test(text.trim())){e.preventDefault(); insertURL(i,text.trim()); return true;}
   return false;
 }
 addDialog.addEventListener('paste',e=>{ if(addTarget>=0) handlePaste(e,addTarget); });
 document.addEventListener('paste',e=>{
+  if(e.defaultPrevented||addDialog.open)return;
   const tag=document.activeElement?.tagName;
   if(tag==='INPUT' || tag==='TEXTAREA') return;
   const i=addDialog.open?addTarget:(active>=0?active:-1);
