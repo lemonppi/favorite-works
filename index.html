@@ -61,7 +61,6 @@ button:disabled{opacity:.55;cursor:wait;transform:none}
 .hint{font-size:12px;color:var(--muted);line-height:1.55;margin:5px 0}
 .message{font-size:13px;color:#77538b;overflow-wrap:anywhere;min-height:1.4em}
 .done{width:100%;margin-top:12px}
-.share-preview{max-width:100%;max-height:45vh;object-fit:contain;display:block;margin:auto}
 .file-input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .warning{font-size:12px;color:#946226}
 @media(max-width:768px){
@@ -84,24 +83,26 @@ main{padding:26px 12px calc(35px + env(safe-area-inset-bottom))}
 .tools{flex-direction:column}
 }
 @media(pointer:coarse){.cell.filled .zoom-tools{display:none}.poster.filled{cursor:pointer}}
-
-.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,340px);gap:28px;align-items:start;margin:18px auto 0;max-width:1080px}.workspace .board{margin:0;width:100%;max-width:none}.insert-panel{position:sticky;top:16px;padding:20px;border:1px solid var(--border);border-radius:22px;background:#ffffffbb;box-shadow:0 8px 25px #50405812}.insert-panel h2{font-size:17px;margin:0}.selection{font-size:12px;color:var(--accent);background:#eee5f2;padding:6px 9px;border-radius:999px}.insert-panel label{display:block;font-size:13px;font-weight:700;margin:16px 0 6px}.insert-panel input[type=url]{width:100%;min-width:0;border:1px solid var(--border);border-radius:10px;padding:11px;font:inherit}.insert-panel .line button{white-space:nowrap;padding:10px}.insert-panel .tools button{background:#eee5f2;color:#684c80;min-height:44px;padding:10px}.insert-panel .message{margin-top:10px}.poster.selected{outline:3px solid var(--accent);outline-offset:3px}.poster .placeholder{pointer-events:none}.insert-panel button:disabled{cursor:default}.insert-panel .hint{margin-bottom:12px}.insert-panel .line{align-items:stretch}.insert-panel .line input{flex:1}.insert-panel .tools{flex-direction:row}.insert-panel .line{flex-direction:row}@media(max-width:768px){.workspace{grid-template-columns:1fr;gap:16px;padding-bottom:0}.insert-panel{position:sticky;bottom:0;top:auto;z-index:4;background:#fdf9fc;padding:12px;border-radius:18px 18px 0 0}.insert-panel input[type=url]{font-size:16px}.insert-panel .hint{display:none}.insert-panel label{margin-top:8px}.insert-panel .done{margin-top:4px}.insert-panel .message:empty{display:none}.insert-panel .dialog-head{margin-bottom:6px}}
 </style>
 </head>
 <body>
 <main>
 <header class="head">
   <h1>&lt;작품 취향표&gt;</h1>
-  <p>장르 무관, 좋아하는 작품 아홉 개를 모아보세요.<br>원하는 칸을 클릭한 뒤 이미지 삽입 패널에서 사진을 추가하세요.<br>PC에서는 이미지 위에서 마우스 휠로 확대·축소, 드래그로 위치 이동이 가능합니다.</p>
+  <p>장르 무관, 좋아하는 작품 아홉 개를 모아보세요.<br>빈 칸을 누르면 이미지를 바로 추가할 수 있습니다.<br>PC에서는 이미지 위에서 마우스 휠로 확대·축소, 드래그로 위치 이동이 가능합니다.</p>
 </header>
 <div class="actions">
   <button class="primary" id="save">고화질 PNG 저장</button>
-  <button id="share">이미지 공유</button>
+
   <button id="reset">전체 초기화</button>
 </div>
 <div class="save-state" id="saveState" role="status"></div>
-<div class="workspace"><section class="board" id="board" aria-label="좋아하는 작품 아홉 개"></section><aside class="insert-panel" id="addDialog" aria-label="이미지 삽입">
-  <div class="dialog-head"><h2>이미지 삽입</h2><span id="addTitle" class="selection">선택한 칸 없음</span></div>
+<section class="board" id="board" aria-label="좋아하는 작품 아홉 개"></section>
+<p class="note">이미지는 3:4 비율로 표시됩니다. 작업 내용은 이 브라우저에 자동 저장됩니다.<br>외부 URL 이미지는 사이트 정책에 따라 PNG 저장이 제한될 수 있습니다.</p>
+</main>
+
+<dialog class="dialog" id="addDialog">
+  <div class="dialog-head"><h2 id="addTitle">이미지 추가</h2><button id="closeAdd" aria-label="추가 팝업 닫기">닫기</button></div>
   <p class="hint">사진 / 파일 선택, 이미지 붙여넣기, 이미지 주소 입력 중 원하는 방식으로 추가하세요.</p>
   <div class="tools">
     <button id="addUpload">사진 / 파일 선택</button>
@@ -114,12 +115,8 @@ main{padding:26px 12px calc(35px + env(safe-area-inset-bottom))}
     <button id="addLoadUrl">불러오기</button>
   </div>
   <div class="message" id="addMessage" role="status"></div>
-  <button id="panelEdit" class="done" disabled>선택한 이미지 편집</button>
-</aside></div>
-<p class="note">이미지는 3:4 비율로 표시됩니다. 작업 내용은 이 브라우저에 자동 저장됩니다.<br>외부 URL 이미지는 사이트 정책에 따라 PNG 저장이 제한될 수 있습니다.</p>
-</main>
-
-
+  <button class="primary done" id="addDone">닫기</button>
+</dialog>
 
 <dialog class="dialog" id="editDialog">
   <div class="dialog-head"><h2 id="editTitle">이미지 편집</h2><button id="closeEdit" aria-label="편집 팝업 닫기">닫기</button></div>
@@ -142,21 +139,11 @@ main{padding:26px 12px calc(35px + env(safe-area-inset-bottom))}
   <button class="primary done" id="editDone">완료</button>
 </dialog>
 
-<dialog class="dialog" id="shareDialog">
-  <div class="dialog-head"><h2>취향표 공유</h2><button id="closeShare">닫기</button></div>
-  <img id="sharePreview" class="share-preview" alt="완성된 취향표">
-  <p class="hint" id="shareHint"></p>
-  <div class="tools">
-    <button class="primary" id="nativeShare">공유하기</button>
-    <button id="downloadShare">PNG 저장</button>
-  </div>
-</dialog>
-
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
 const board=$('board'), saveState=$('saveState');
-const addDialog=$('addDialog'), editDialog=$('editDialog'), shareDialog=$('shareDialog');
+const addDialog=$('addDialog'), editDialog=$('editDialog');
 const preview=$('preview');
 const isCoarse=matchMedia('(pointer: coarse)').matches;
 const placeholderIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>';
@@ -173,7 +160,7 @@ function esc(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;',
 function clamp(v,min=0,max=1){return Math.min(max,Math.max(min,v));}
 function msgAdd(text=''){$('addMessage').textContent=text;}
 function msgEdit(text=''){$('editMessage').textContent=text;}
-function setBusy(delta){busy+=delta;$('save').disabled=$('share').disabled=busy>0||!ready||exportBusy;}
+function setBusy(delta){busy+=delta;$('save').disabled=busy>0||!ready||exportBusy;}
 
 for(let i=0;i<9;i++){
   const cell=document.createElement('div');
@@ -209,10 +196,13 @@ for(let i=0;i<9;i++){
   zoomReset.addEventListener('click',()=>resetTransform(i));
 
   poster.addEventListener('click',()=>{
-    openAdd(i);
+    if(!runtime[i].img){openAdd(i);return;}
+    const ds=dragState[i];
+    if(ds.moved){ds.moved=false;return;}
+    if(isCoarse) openEdit(i);
   });
   poster.addEventListener('keydown',e=>{
-    if(e.key==='Enter'||e.key===' '){e.preventDefault(); openAdd(i);} 
+    if(e.key==='Enter'||e.key===' '){e.preventDefault(); if(!runtime[i].img) openAdd(i); else openEdit(i);} 
   });
   poster.addEventListener('wheel',e=>{
     if(!runtime[i].img) return;
@@ -220,9 +210,7 @@ for(let i=0;i<9;i++){
     e.preventDefault();
     zoomWheel(e,i,poster);
   },{passive:false});
-  poster.addEventListener('pointerdown',e=>{if(e.button===0)openAdd(i);startPosterDrag(e,i);});
-  poster.addEventListener('dragover',e=>e.preventDefault());
-  poster.addEventListener('drop',e=>{e.preventDefault();openAdd(i);const f=e.dataTransfer.files[0];if(f)insertFile(i,f);else{const u=e.dataTransfer.getData('text/uri-list');if(u)insertURL(i,u);}});
+  poster.addEventListener('pointerdown',e=>startPosterDrag(e,i));
   poster.addEventListener('pointermove',e=>movePosterDrag(e,i));
   poster.addEventListener('pointerup',e=>endPosterDrag(e,i));
   poster.addEventListener('pointercancel',e=>endPosterDrag(e,i));
@@ -317,9 +305,8 @@ function endPosterDrag(e,i){
   setTimeout(()=>{ds.moved=false;},0);
 }
 
-function openAdd(i){if(!ready)return;const changed=addTarget!==i;addTarget=i;active=i;board.querySelectorAll('.poster').forEach((p,j)=>{p.classList.toggle('selected',j===i);p.setAttribute('aria-pressed',String(j===i));});$('addTitle').textContent=`선택한 칸 ${i+1}번`;if(changed){$('addUrl').value='';msgAdd('');}updatePanel();}
-function updatePanel(){for(const id of ['addUpload','addPaste','addUrl','addLoadUrl'])$(id).disabled=addTarget<0||!ready;$('panelEdit').disabled=addTarget<0||!runtime[addTarget].img;}
-function openEdit(i){openAdd(i);active=i; $('editTitle').textContent=`${i+1}번 이미지 편집`; msgEdit(''); syncEditFields(); editDialog.showModal(); renderPreview();}
+function openAdd(i){if(addDialog.open)return;addTarget=i; active=i; $('addTitle').textContent=`${i+1}번 이미지 추가`; $('addUrl').value=''; msgAdd(''); addDialog.showModal();}
+function openEdit(i){active=i; $('editTitle').textContent=`${i+1}번 이미지 편집`; msgEdit(''); syncEditFields(); editDialog.showModal(); renderPreview();}
 function syncEditFields(){
   if(active<0) return;
   $('workName').value=rows[active].title;
@@ -334,7 +321,8 @@ function renderPreview(){
   render(active,preview);
 }
 
-$('panelEdit').onclick=()=>{if(addTarget>=0&&runtime[addTarget].img)openEdit(addTarget);};
+$('closeAdd').onclick=() => addDialog.close();
+$('addDone').onclick=() => addDialog.close();
 $('closeEdit').onclick=() => editDialog.close();
 $('editDone').onclick=() => editDialog.close();
 $('workName').addEventListener('input',()=>{if(active<0)return;rows[active].title=$('workName').value;render(active);renderPreview();saveRow(active);});
@@ -343,7 +331,7 @@ $('posX').addEventListener('input',()=>{if(active<0)return;rows[active].x=parseF
 $('posY').addEventListener('input',()=>{if(active<0)return;rows[active].y=parseFloat($('posY').value);render(active);renderPreview();saveRow(active);});
 $('centerImage').onclick=()=>{if(active<0)return;resetTransform(active);syncEditFields();renderPreview();};
 $('replaceImage').onclick=()=>{if(active<0) return; const target=active; editDialog.close(); openAdd(target);};
-$('removeImage').onclick=()=>{if(active<0)return; const i=active; ++runtime[i].version; release(i); rows[i]={...empty(),title:rows[i].title}; render(i); renderPreview(); syncEditFields(); saveRow(i); msgEdit('이미지를 지웠습니다.');updatePanel();};
+$('removeImage').onclick=()=>{if(active<0)return; const i=active; ++runtime[i].version; release(i); rows[i]={...empty(),title:rows[i].title}; render(i); renderPreview(); syncEditFields(); saveRow(i); msgEdit('이미지를 지웠습니다.');};
 
 function previewSnapshot(){
   const points=[...previewPoints.values()];
@@ -385,7 +373,7 @@ async function commit(i,token,blob,remote,restricted=false){
   rows[i].blob=blob; rows[i].remote=remote; rows[i].restricted=restricted; rows[i].zoom=1; rows[i].x=.5; rows[i].y=.5;
   render(i);
   if(active===i && editDialog.open){syncEditFields();renderPreview();}
-  saveRow(i); updatePanel();
+  saveRow(i);
 }
 async function insertFile(i,file){
   if(!file) return;
@@ -414,8 +402,8 @@ async function insertURL(i,value){
   finally{setBusy(-1);}
 }
 
-let fileTarget=-1;$('addUpload').onclick=()=>{fileTarget=addTarget; if(fileTarget>=0)$('addFile').click();};
-$('addFile').onchange=()=>{ if(fileTarget>=0) insertFile(fileTarget,$('addFile').files[0]); $('addFile').value=''; };
+$('addUpload').onclick=()=> $('addFile').click();
+$('addFile').onchange=()=>{ if(addTarget>=0) insertFile(addTarget,$('addFile').files[0]); $('addFile').value=''; };
 $('addLoadUrl').onclick=()=>{ if(addTarget>=0) insertURL(addTarget,$('addUrl').value); };
 $('addUrl').onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); $('addLoadUrl').click(); } };
 function handlePaste(e,i){
@@ -428,21 +416,20 @@ function handlePaste(e,i){
 }
 addDialog.addEventListener('paste',e=>{ if(addTarget>=0) handlePaste(e,addTarget); });
 document.addEventListener('paste',e=>{
-  if(e.defaultPrevented||editDialog.open||shareDialog.open)return;
+  if(e.defaultPrevented||addDialog.open)return;
   const tag=document.activeElement?.tagName;
   if(tag==='INPUT' || tag==='TEXTAREA') return;
-  const i=addTarget;
+  const i=addDialog.open?addTarget:(active>=0?active:-1);
   if(i>=0) handlePaste(e,i);
 });
 $('addPaste').onclick=async()=>{
   if(addTarget<0) return;
-  const target=addTarget;
   try{
     if(!navigator.clipboard?.read) throw Error();
     const items=await navigator.clipboard.read();
     for(const item of items){
       const type=item.types.find(t=>t.startsWith('image/'));
-      if(type){ await insertFile(target, await item.getType(type)); return; }
+      if(type){ await insertFile(addTarget, await item.getType(type)); return; }
     }
     msgAdd('복사된 이미지가 없습니다.');
   }catch(_){msgAdd('Ctrl+V / ⌘V 또는 사진 / 파일 선택을 이용해 주세요.');}
@@ -470,14 +457,14 @@ async function init(){
     }));
     saveState.textContent='자동 저장 사용 중';
   }catch(_){ db=null; saveState.textContent='자동 저장을 사용할 수 없습니다. PNG로 저장해 주세요.'; }
-  ready=true; renderAll(); setBusy(0); updatePanel();
+  ready=true; renderAll(); setBusy(0);
 }
 $('reset').onclick=()=>{
   if(!ready || !confirm('모든 이미지와 작품명을 초기화할까요?')) return;
   for(let i=0;i<9;i++){
     ++runtime[i].version; release(i); rows[i]=empty(); render(i); saveRow(i);
   }
-  if(editDialog.open && active>=0){syncEditFields(); renderPreview();}updatePanel();
+  if(editDialog.open && active>=0){syncEditFields(); renderPreview();}
 };
 
 function rounded(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
@@ -509,35 +496,17 @@ async function exportPNG(){
   return toBlob(canvas);
 }
 function download(blob){const a=document.createElement('a'),url=URL.createObjectURL(blob); a.href=url; a.download='작품_취향표.png'; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),30000);}
-let sharedBlob=null, sharedURL='';
-async function runExport(shareMode){
+async function runExport(){
   if(exportBusy||!ready) return;
   exportBusy=true; setBusy(0);
-  try{
-    const blob=await exportPNG();
-    if(!shareMode){download(blob); return;}
-    sharedBlob=blob; sharedURL=URL.createObjectURL(blob); $('sharePreview').src=sharedURL;
-    const file=new File([blob],'작품_취향표.png',{type:'image/png'});
-    const supported=!!(navigator.share && navigator.canShare?.({files:[file]}));
-    $('nativeShare').hidden=!supported;
-    $('shareHint').textContent=supported?'공유하기를 눌러 앱을 선택하세요.':'이 브라우저는 파일 공유를 지원하지 않습니다. PNG 저장을 이용해 주세요.';
-    shareDialog.showModal();
-  }catch(e){ alert(e.message||'PNG 생성 실패'); }
+  try{ download(await exportPNG()); }
+  catch(e){ alert(e.message||'PNG 생성 실패'); }
   finally{ exportBusy=false; setBusy(0); }
 }
-$('save').onclick=()=>runExport(false);
-$('share').onclick=()=>runExport(true);
-$('closeShare').onclick=()=>shareDialog.close();
-$('downloadShare').onclick=()=>{ if(sharedBlob) download(sharedBlob); };
-$('nativeShare').onclick=async()=>{
-  if(!sharedBlob) return;
-  try{ await navigator.share({files:[new File([sharedBlob],'작품_취향표.png',{type:'image/png'})]}); }
-  catch(e){ if(e.name!=='AbortError') $('shareHint').textContent='공유하지 못했습니다. PNG 저장을 이용해 주세요.'; }
-};
-shareDialog.addEventListener('close',()=>{ if(sharedURL) URL.revokeObjectURL(sharedURL); sharedURL=''; sharedBlob=null; $('sharePreview').removeAttribute('src'); });
+$('save').onclick=runExport;
 if(window.ResizeObserver) new ResizeObserver(()=>renderAll()).observe(board); window.addEventListener('resize',renderAll);
 
-setBusy(0); updatePanel(); init();
+setBusy(0); init();
 </script>
 </body>
 </html>
