@@ -88,7 +88,7 @@ main{padding:26px 12px calc(35px + env(safe-area-inset-bottom))}
 <body>
 <main>
 <header class="head">
-  <div class="title-edit"><h1 id="boardTitle">&lt;작품 취향표&gt;</h1><button id="changeTitle" type="button" disabled>제목 수정 ✎</button></div>
+  <div class="title-edit"><h1 id="boardTitle">작품 취향표</h1><button id="changeTitle" type="button" disabled>제목 수정 ✎</button></div>
   <p>장르 무관, 좋아하는 작품 아홉 개를 모아보세요.<br>빈 칸을 누르면 이미지를 바로 추가할 수 있습니다.<br>PC에서는 이미지 위에서 마우스 휠로 확대·축소, 드래그로 위치 이동이 가능합니다.</p>
 </header>
 <div class="actions">
@@ -160,7 +160,7 @@ let db=null,pending=Promise.resolve(),ready=false,busy=0,exportBusy=false;
 let active=-1, addTarget=-1;
 const DEFAULT_TITLE='작품 취향표';
 let boardTitle=DEFAULT_TITLE;
-function displayTitle(){return '<'+boardTitle+'>';}
+function displayTitle(){return boardTitle;}
 function renderTitle(){$('boardTitle').textContent=displayTitle();document.title=boardTitle;}
 function saveTitle(){
   if(!db)return;
